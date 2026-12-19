@@ -1,0 +1,109 @@
+
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: WinterAid - Blanket Run Platform
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Timeout: 10
+    MemorySize: 128
+
+Resources:
+
+  # Collection point inventory
+  CollectionPointsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: WinterAidCollectionPoints
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: pointId
+          AttributeType: S
+        - AttributeName: itemType
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pointId
+          KeyType: HASH
+        - AttributeName: itemType
+          KeyType: RANGE
+
+  # Shelter requirements
+  ShelterRequestsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: WinterAidShelterRequests
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: requestId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: requestId
+          KeyType: HASH
+
+  # Volunteer pickup claims
+  PickupsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: WinterAidPickups
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: pickupId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pickupId
+          KeyType: HASH
+
+  # Main backend Lambda
+  WinterAidFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: app.lambda_handler
+
+      Environment:
+        Variables:
+          COLLECTION_TABLE: !Ref CollectionPointsTable
+          REQUEST_TABLE: !Ref ShelterRequestsTable
+          PICKUP_TABLE: !Ref PickupsTable
+
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref CollectionPointsTable
+
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ShelterRequestsTable
+
+        - DynamoDBCrudPolicy:
+            TableName: !Ref PickupsTable
+
+      Events:
+        HealthCheck:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterAidApi
+            Path: /health
+            Method: GET
+
+  # HTTP API
+  WinterAidApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: '$default'
+
+Outputs:
+
+  ApiEndpoint:
+    Description: WinterAid API endpoint
+    Value: !Sub
+      - "https://${ApiId}.execute-api.${AWS::Region}.amazonaws.com"
+      - ApiId: !Ref WinterAidApi
+
+  CollectionTableName:
+    Value: !Ref CollectionPointsTable
+
+  ShelterTableName:
+    Value: !Ref ShelterRequestsTable
+
+  PickupTableName:
+    Value: !Ref PickupsTable
