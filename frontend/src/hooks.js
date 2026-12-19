@@ -34,3 +34,13 @@ export function useApi(path, { auth = false, refreshMs = 0, enabled = true } = {
     reload: () => load(true),
   };
 }
+
+// Public name lookup so pickup cards can show place names (no private data involved).
+export function useNameMaps() {
+  const points = useApi('/collection-points');
+  const requests = useApi('/shelter-requests');
+  return {
+    p: Object.fromEntries((points.data || []).map((x) => [x.pointId, x])),
+    r: Object.fromEntries((requests.data || []).map((x) => [x.requestId, x])),
+  };
+}

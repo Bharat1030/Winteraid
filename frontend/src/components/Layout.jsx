@@ -10,7 +10,7 @@ const NAV = [
 ];
 
 export default function Layout() {
-  const { user, logout } = useAuth();
+  const { user, isAdmin, logout } = useAuth();
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
   const navigate = useNavigate();
@@ -31,6 +31,8 @@ export default function Layout() {
           </button>
           <nav id="site-nav" className={open ? 'open' : ''} aria-label="Main">
             {NAV.map(([to, label]) => <NavLink key={to} to={to}>{label}</NavLink>)}
+            {user && <NavLink to="/my-pickups">My pickups</NavLink>}
+            {isAdmin && <NavLink to="/admin">Admin</NavLink>}
             {user ? (
               <>
                 <NavLink to="/account">Account</NavLink>

@@ -10,3 +10,14 @@ export const FULFILLMENT_LABEL = {
   FULLY_ALLOCATED: 'Fully covered',
   FULFILLED: 'Delivered',
 };
+
+export const PICKUP_STATUS = {
+  CLAIMED: { label: 'Claimed, ready to collect', cls: 'badge-ice' },
+  PICKED_UP: { label: 'Collected, on the way', cls: 'badge-warn' },
+  DELIVERED: { label: 'Delivered', cls: 'badge-good' },
+  CANCELLED: { label: 'Cancelled', cls: 'badge-warn' },
+  ISSUE_REPORTED: { label: 'Issue reported', cls: 'badge-bad' },
+  RETURNED: { label: 'Returned to collection point', cls: 'badge-ice' },
+  LOST: { label: 'Marked lost', cls: 'badge-bad' },
+};
+export const ACTIVE_PICKUP = ['CLAIMED', 'PICKED_UP'];

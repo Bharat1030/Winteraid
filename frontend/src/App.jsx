@@ -2,11 +2,14 @@ import { Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './AuthContext';
 import { configured } from './config';
 import Layout from './components/Layout';
+import RequireAuth from './components/RequireAuth';
 import Home from './pages/Home';
 import Dashboard from './pages/Dashboard';
 import CollectionPoints from './pages/CollectionPoints';
 import ShelterNeeds from './pages/ShelterNeeds';
 import Opportunities from './pages/Opportunities';
+import MyPickups from './pages/MyPickups';
+import Admin from './pages/Admin';
 import SignIn from './pages/SignIn';
 import Account from './pages/Account';
 import NotFound from './pages/NotFound';
@@ -30,6 +33,8 @@ export default function App() {
           <Route path="collection-points" element={<CollectionPoints />} />
           <Route path="shelter-needs" element={<ShelterNeeds />} />
           <Route path="volunteer" element={<Opportunities />} />
+          <Route path="my-pickups" element={<RequireAuth><MyPickups /></RequireAuth>} />
+          <Route path="admin" element={<RequireAuth roles={['admin']}><Admin /></RequireAuth>} />
           <Route path="signin" element={<SignIn />} />
           <Route path="account" element={<Account />} />
           <Route path="*" element={<NotFound />} />

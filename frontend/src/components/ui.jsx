@@ -1,4 +1,4 @@
-import { fmtDate, isDemo, num, pct } from '../format';
+import { PICKUP_STATUS, fmtDate, isDemo, num, pct } from '../format';
 import { useApi } from '../hooks';
 import { itemLabel } from '../format';
 
@@ -78,4 +78,9 @@ export function ItemFilter({ value, onChange }) {
 
 export function Updated({ at }) {
   return at ? <span className="muted small">Updated {fmtDate(at)}</span> : null;
+}
+
+export function PickupBadge({ status }) {
+  const s = PICKUP_STATUS[status] || { label: status, cls: 'badge-ice' };
+  return <span className={`badge ${s.cls}`}>{s.label}</span>;
 }
