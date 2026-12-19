@@ -19,7 +19,7 @@ export default function Dashboard() {
       <div className="stat-grid">
         <StatCard label="Items available" value={num(t.available)} hint={`${num(s.collectionPoints)} collection points`} />
         <StatCard label="Total shelter requirements" value={num(t.needed)} hint={`${num(s.activeShelterRequests)} active requests`} />
-        <StatCard label="Allocated to pickups" value={num(t.allocated)} />
+        <StatCard label="Allocated to pickups" value={num(t.allocated)} hint="Includes delivered items" />
         <StatCard label="Active pickups" value={num(s.pickups.active)} />
         <StatCard label="Completed deliveries" value={num(s.pickups.completed)} hint={`${num(t.delivered)} items delivered`} />
         <StatCard label="Unfulfilled requirements" value={num(t.outstanding)} />

@@ -13,6 +13,7 @@ import Admin from './pages/Admin';
 import SignIn from './pages/SignIn';
 import Account from './pages/Account';
 import NotFound from './pages/NotFound';
+import Manage from './pages/Manage';
 
 export default function App() {
   if (!configured) {
@@ -34,6 +35,7 @@ export default function App() {
           <Route path="shelter-needs" element={<ShelterNeeds />} />
           <Route path="volunteer" element={<Opportunities />} />
           <Route path="my-pickups" element={<RequireAuth><MyPickups /></RequireAuth>} />
+          <Route path="manage" element={<RequireAuth roles={['collection-manager', 'shelter-rep']}><Manage /></RequireAuth>} />
           <Route path="admin" element={<RequireAuth roles={['admin']}><Admin /></RequireAuth>} />
           <Route path="signin" element={<SignIn />} />
           <Route path="account" element={<Account />} />

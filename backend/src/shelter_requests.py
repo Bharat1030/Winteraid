@@ -46,6 +46,12 @@ def list_requests(req):
 def get_request(req):
     return success(views.public_request(_load(req.params["requestId"])))
 
+def my_requests(req):
+    """Shelter requests owned by the caller, with private details."""
+    user = auth.require_role(req, auth.SHELTER)
+    items = [i for i in db.scan_all(db.REQUEST_TABLE) if i.get("ownerId") == user.id]
+    items.sort(key=lambda i: i["createdAt"], reverse=True)
+    return success([views.private_request(i, True) for i in items], count=len(items))
 
 # ---- Protected reads ----------------------------------------------------------
 

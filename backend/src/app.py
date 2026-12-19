@@ -42,6 +42,8 @@ ROUTES = [
     _route("GET", "/shelter-requests/{requestId}", sr.get_request),
     # Protected (Cognito JWT required; handlers also enforce roles and ownership)
     _route("GET", "/me", me),
+    _route("GET", "/my/collection-points", cp.my_points),
+    _route("GET", "/my/shelter-requests", sr.my_requests),
     _route("POST", "/collection-points", cp.create),
     _route("PUT", "/collection-points/{pointId}", cp.update_point),
     _route("PUT", "/collection-points/{pointId}/inventory", cp.adjust_inventory),

@@ -1,6 +1,6 @@
 # Removes TEST* collection points, TEST* shelter requests and their pickups.
 # Dry run by default. Add -Apply to actually delete.
-param([switch]$Apply, [string]$Region = "ap-south-1")
+param([switch]$Apply, [string]$Region = "ap-south-1", [string]$Prefix = "TEST")
 
 $pointsTable = "WinterAidCollectionPoints"
 $requestsTable = "WinterAidShelterRequests"

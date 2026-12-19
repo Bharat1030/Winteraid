@@ -52,6 +52,14 @@ def get_point(req):
     g = _load_point(req.params["pointId"])
     return success(views.public_point(g["profile"], g["inventory"]))
 
+def my_points(req):
+    """Collection points owned by the caller, with private details."""
+    user = auth.require_role(req, auth.MANAGER)
+    groups = [g for g in group_rows(db.scan_all(db.COLLECTION_TABLE))
+              if g["profile"].get("ownerId") == user.id]
+    groups.sort(key=lambda g: g["profile"].get("createdAt", ""), reverse=True)
+    data = [views.private_point(g["profile"], g["inventory"], True) for g in groups]
+    return success(data, count=len(data))
 
 # ---- Protected reads ----------------------------------------------------------
 
