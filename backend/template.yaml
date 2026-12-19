@@ -16,7 +16,75 @@ Globals:
 
 Resources:
 
-  # Collection point profile + inventory (one row per item type)
+  # ---------------- Authentication (Cognito) ----------------
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: winteraid-users
+      UsernameAttributes:
+        - email
+      AutoVerifiedAttributes:
+        - email
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: false
+      AccountRecoverySetting:
+        RecoveryMechanisms:
+          - Name: verified_email
+            Priority: 1
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 10
+          RequireLowercase: true
+          RequireUppercase: true
+          RequireNumbers: true
+          RequireSymbols: false
+      Schema:
+        - Name: name
+          AttributeDataType: String
+          Required: true
+          Mutable: true
+
+  UserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      ClientName: winteraid-web
+      UserPoolId: !Ref UserPool
+      GenerateSecret: false
+      PreventUserExistenceErrors: ENABLED
+      ExplicitAuthFlows:
+        - ALLOW_USER_SRP_AUTH
+        - ALLOW_USER_PASSWORD_AUTH
+        - ALLOW_REFRESH_TOKEN_AUTH
+      TokenValidityUnits:
+        IdToken: hours
+        AccessToken: hours
+        RefreshToken: days
+      IdTokenValidity: 1
+      AccessTokenValidity: 1
+      RefreshTokenValidity: 7
+
+  AdminGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties:
+      GroupName: admin
+      UserPoolId: !Ref UserPool
+      Description: Full administrative access
+
+  CollectionManagerGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties:
+      GroupName: collection-manager
+      UserPoolId: !Ref UserPool
+      Description: Manages own collection points and inventory
+
+  ShelterRepGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties:
+      GroupName: shelter-rep
+      UserPoolId: !Ref UserPool
+      Description: Manages own shelter requests
+
+  # ---------------- Data ----------------
   CollectionPointsTable:
     Type: AWS::DynamoDB::Table
     Properties:
@@ -33,7 +101,6 @@ Resources:
         - AttributeName: itemType
           KeyType: RANGE
 
-  # Shelter requirements
   ShelterRequestsTable:
     Type: AWS::DynamoDB::Table
     Properties:
@@ -46,7 +113,6 @@ Resources:
         - AttributeName: requestId
           KeyType: HASH
 
-  # Volunteer pickup claims
   PickupsTable:
     Type: AWS::DynamoDB::Table
     Properties:
@@ -59,7 +125,7 @@ Resources:
         - AttributeName: pickupId
           KeyType: HASH
 
-  # Main backend Lambda (single router function)
+  # ---------------- Backend ----------------
   WinterAidFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -82,20 +148,88 @@ Resources:
             TableName: !Ref PickupsTable
 
       Events:
-        HealthCheck:
+        # PUBLIC routes: read-only, return only the approved public fields.
+        PublicHealth:
           Type: HttpApi
           Properties:
             ApiId: !Ref WinterAidApi
             Path: /health
             Method: GET
-        ApiProxy:
+            Auth:
+              Authorizer: NONE
+        PublicItemTypes:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterAidApi
+            Path: /item-types
+            Method: GET
+            Auth:
+              Authorizer: NONE
+        PublicStats:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterAidApi
+            Path: /stats
+            Method: GET
+            Auth:
+              Authorizer: NONE
+        PublicOpportunities:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterAidApi
+            Path: /opportunities
+            Method: GET
+            Auth:
+              Authorizer: NONE
+        PublicPointsList:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterAidApi
+            Path: /collection-points
+            Method: GET
+            Auth:
+              Authorizer: NONE
+        PublicPointDetail:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterAidApi
+            Path: /collection-points/{pointId}
+            Method: GET
+            Auth:
+              Authorizer: NONE
+        PublicRequestsList:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterAidApi
+            Path: /shelter-requests
+            Method: GET
+            Auth:
+              Authorizer: NONE
+        PublicRequestDetail:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterAidApi
+            Path: /shelter-requests/{requestId}
+            Method: GET
+            Auth:
+              Authorizer: NONE
+        # EVERYTHING ELSE uses the default Cognito JWT authorizer.
+        ProtectedProxy:
           Type: HttpApi
           Properties:
             ApiId: !Ref WinterAidApi
             Path: /{proxy+}
             Method: ANY
 
-  # HTTP API
+        PublicPreflight:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterAidApi
+            Path: /{proxy+}
+            Method: OPTIONS
+            Auth:
+              Authorizer: NONE
+
   WinterAidApi:
     Type: AWS::Serverless::HttpApi
     Properties:
@@ -112,6 +246,15 @@ Resources:
           - PUT
           - OPTIONS
         MaxAge: 600
+      Auth:
+        DefaultAuthorizer: CognitoJwt
+        Authorizers:
+          CognitoJwt:
+            IdentitySource: "$request.header.Authorization"
+            JwtConfiguration:
+              issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}"
+              audience:
+                - !Ref UserPoolClient
       DefaultRouteSettings:
         ThrottlingBurstLimit: 50
         ThrottlingRateLimit: 25
@@ -123,6 +266,12 @@ Outputs:
     Value: !Sub
       - "https://${ApiId}.execute-api.${AWS::Region}.amazonaws.com"
       - ApiId: !Ref WinterAidApi
+
+  UserPoolId:
+    Value: !Ref UserPool
+
+  UserPoolClientId:
+    Value: !Ref UserPoolClient
 
   CollectionTableName:
     Value: !Ref CollectionPointsTable

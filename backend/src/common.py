@@ -45,10 +45,13 @@ def _json_default(value):
 def respond(status, payload):
     return {
         "statusCode": status,
-        "headers": {"Content-Type": "application/json"},
+        "headers": {
+            "Content-Type": "application/json",
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
         "body": json.dumps(payload, default=_json_default),
     }
-
 
 def success(data, status=200, **extra):
     return respond(status, {"data": data, **extra})
@@ -128,3 +131,22 @@ def parse_item_type(value):
         "'itemType' must be 2-30 characters: lowercase letters, digits or hyphens, "
         "starting with a letter (e.g. 'blanket', 'woolen-cap')."
     )
+    
+AREA_PLACEHOLDERS = {"n/a", "na", "none", "unknown", "null", "nil", "tbd", "xxx", "address"}
+AREA_FORBIDDEN_CHARS = re.compile(r"[@<>{}\[\]\\|;=+*#$%^~`\"]")
+
+
+def req_area(data, address=None):
+    """A general locality for public display, e.g. 'Rishikesh, Uttarakhand'."""
+    area = " ".join(req_str(data, "area", 100).split())
+    lowered = area.lower()
+    letters = sum(ch.isalpha() for ch in area)
+    digits = sum(ch.isdigit() for ch in area)
+    if (len(area) < 3 or letters < 3 or digits > 6
+            or AREA_FORBIDDEN_CHARS.search(area)
+            or lowered in AREA_PLACEHOLDERS
+            or "http" in lowered or "www." in lowered
+            or (address and lowered == address.strip().lower())):
+        raise _invalid("'area' must be a general locality such as 'Rishikesh, Uttarakhand' "
+                       "(no street address, phone number, email or link).")
+    return area

@@ -73,15 +73,18 @@ def tx_put(table_name, item, condition=None):
     return {"Put": op}
 
 
-def tx_check(table_name, key, condition):
-    return {
-        "ConditionCheck": {
-            "TableName": table_name,
-            "Key": serialize(key),
-            "ConditionExpression": condition,
-            "ReturnValuesOnConditionCheckFailure": "ALL_OLD",
-        }
+def tx_check(table_name, key, condition, values=None, names=None):
+    op = {
+        "TableName": table_name,
+        "Key": serialize(key),
+        "ConditionExpression": condition,
+        "ReturnValuesOnConditionCheckFailure": "ALL_OLD",
     }
+    if values:
+        op["ExpressionAttributeValues"] = serialize(values)
+    if names:
+        op["ExpressionAttributeNames"] = names
+    return {"ConditionCheck": op}
 
 
 # ---- Transaction runner -------------------------------------------------
