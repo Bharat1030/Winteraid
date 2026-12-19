@@ -1,17 +1,22 @@
-
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
 Description: WinterAid - Blanket Run Platform
+
+Parameters:
+  AllowedOrigins:
+    Type: CommaDelimitedList
+    Default: "http://localhost:5173"
+    Description: Browser origins allowed by CORS. Add the Amplify domain later.
 
 Globals:
   Function:
     Runtime: python3.12
     Timeout: 10
-    MemorySize: 128
+    MemorySize: 256
 
 Resources:
 
-  # Collection point inventory
+  # Collection point profile + inventory (one row per item type)
   CollectionPointsTable:
     Type: AWS::DynamoDB::Table
     Properties:
@@ -54,7 +59,7 @@ Resources:
         - AttributeName: pickupId
           KeyType: HASH
 
-  # Main backend Lambda
+  # Main backend Lambda (single router function)
   WinterAidFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -66,14 +71,13 @@ Resources:
           COLLECTION_TABLE: !Ref CollectionPointsTable
           REQUEST_TABLE: !Ref ShelterRequestsTable
           PICKUP_TABLE: !Ref PickupsTable
+          LOG_LEVEL: INFO
 
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref CollectionPointsTable
-
         - DynamoDBCrudPolicy:
             TableName: !Ref ShelterRequestsTable
-
         - DynamoDBCrudPolicy:
             TableName: !Ref PickupsTable
 
@@ -84,12 +88,33 @@ Resources:
             ApiId: !Ref WinterAidApi
             Path: /health
             Method: GET
+        ApiProxy:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterAidApi
+            Path: /{proxy+}
+            Method: ANY
 
   # HTTP API
   WinterAidApi:
     Type: AWS::Serverless::HttpApi
     Properties:
       StageName: '$default'
+      CorsConfiguration:
+        AllowOrigins: !Ref AllowedOrigins
+        AllowHeaders:
+          - Content-Type
+          - Authorization
+          - Idempotency-Key
+        AllowMethods:
+          - GET
+          - POST
+          - PUT
+          - OPTIONS
+        MaxAge: 600
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 50
+        ThrottlingRateLimit: 25
 
 Outputs:
 
