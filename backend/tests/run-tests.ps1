@@ -57,7 +57,7 @@ function New-TestUser($label, $group) {
     if ($group) {
         aws cognito-idp admin-add-user-to-group --user-pool-id $PoolId --username $email --group-name $group --region $Region --no-cli-pager | Out-Null
     }
-    $auth = aws cognito-idp initiate-auth --auth-flow USER_PASSWORD_AUTH --client-id $ClientId --auth-parameters "USERNAME=$email,PASSWORD=$pw" --region $Region --no-cli-pager | ConvertFrom-Json
+    $auth = aws cognito-idp admin-initiate-auth --user-pool-id $PoolId --auth-flow ADMIN_USER_PASSWORD_AUTH --client-id $ClientId --auth-parameters "USERNAME=$email,PASSWORD=$pw" --region $Region --no-cli-pager | ConvertFrom-Json
     if (-not $auth.AuthenticationResult) { throw "Could not sign in test user $label" }
     $auth.AuthenticationResult.IdToken
 }

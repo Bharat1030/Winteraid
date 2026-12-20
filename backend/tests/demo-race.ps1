@@ -1,5 +1,6 @@
 # Live demo: two claims race for the same stock. Creates DEMO Race records.
 param(
+    [Parameter(Mandatory = $true)][string]$PoolId,
     [Parameter(Mandatory = $true)][string]$ClientId,
     [Parameter(Mandatory = $true)][string]$Email,
     [string]$Base = "https://toyfgabmqi.execute-api.ap-south-1.amazonaws.com",
@@ -8,7 +9,7 @@ param(
 
 $sec = Read-Host "Password for $Email" -AsSecureString
 $pw = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec))
-$auth = aws cognito-idp initiate-auth --auth-flow USER_PASSWORD_AUTH --client-id $ClientId --auth-parameters "USERNAME=$Email,PASSWORD=$pw" --region $Region --no-cli-pager | ConvertFrom-Json
+$auth = aws cognito-idp admin-initiate-auth --user-pool-id $PoolId --auth-flow ADMIN_USER_PASSWORD_AUTH --client-id $ClientId --auth-parameters "USERNAME=$Email,PASSWORD=$pw" --region $Region --no-cli-pager | ConvertFrom-Json
 if (-not $auth.AuthenticationResult) { throw "Sign-in failed." }
 $token = $auth.AuthenticationResult.IdToken
 $h = @{ Authorization = "Bearer $token" }
