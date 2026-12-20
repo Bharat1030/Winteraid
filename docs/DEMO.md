@@ -26,7 +26,7 @@
 ```powershell
 cd C:\Users\palar\Desktop\winteraid\backend
 $client = aws cloudformation describe-stacks --stack-name winteraid-stack --region ap-south-1 --no-cli-pager --query "Stacks[0].Outputs[?OutputKey=='UserPoolClientId'].OutputValue" --output text
-powershell -ExecutionPolicy Bypass -File .\tests\demo-race.ps1 -ClientId $client -Email palariyakaran1@gmail.com
+powershell -ExecutionPolicy Bypass -File .\tests\demo-race.ps1 -ClientId $client -Email YOUR_ADMIN_EMAIL
 ```
 
 Expected: one `201`, one `409`, final stock `8`, shelter allocated `12`.
@@ -57,5 +57,5 @@ cd C:\Users\palar\Desktop\winteraid\backend
 powershell -ExecutionPolicy Bypass -File .\tests\cleanup-test-data.ps1 -Prefix DEMO -Apply
 powershell -ExecutionPolicy Bypass -File .\tests\cleanup-test-data.ps1 -Prefix TEST -Apply
 $client = aws cloudformation describe-stacks --stack-name winteraid-stack --region ap-south-1 --no-cli-pager --query "Stacks[0].Outputs[?OutputKey=='UserPoolClientId'].OutputValue" --output text
-powershell -ExecutionPolicy Bypass -File .\tests\seed-demo-data.ps1 -ClientId $client -Email palariyakaran1@gmail.com
+powershell -ExecutionPolicy Bypass -File .\tests\seed-demo-data.ps1 -ClientId $client -Email YOUR_ADMIN_EMAIL
 ```
